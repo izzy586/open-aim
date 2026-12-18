@@ -18,7 +18,12 @@ function openBackups(appData, userData, selectedFolder) {
     console, setTimeout() {},
   });
   const handlers = new Map();
-  module.exports.register({ handle: (name, fn) => handlers.set(name, fn) }, () => null);
+  // backups handlers check the sender, so mock a window
+  const mainFrame = {};
+  const webContents = { mainFrame };
+  const event = { sender: webContents, senderFrame: mainFrame };
+  module.exports.register({ handle: (name, fn) => handlers.set(name, (...args) => fn(event, ...args)) },
+    () => ({ webContents }));
   return { onStartup: module.exports.onStartup, handlers };
 }
 
@@ -41,7 +46,7 @@ test("export and import restore shell settings and Creator recordings and preset
   const source = openBackups(tmp, profile, tmp);
   source.onStartup();
   const [backup] = source.handlers.get("aim:backups:list")();
-  const exported = await source.handlers.get("aim:backups:export")(null, backup.id);
+  const exported = await source.handlers.get("aim:backups:export")(backup.id);
 
   const destData = path.join(tmp, "destination");
   const destProfile = path.join(destData, "profile");

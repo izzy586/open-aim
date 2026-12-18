@@ -138,12 +138,12 @@ button:hover{filter:brightness(1.08)}button.alt{background:#24313d;color:#d6dbe0
 </style></head><body><main>
 <header>${icon ? `<img src="${icon}" alt="">` : ""}<b>openVaim</b><span>Version ${version}</span></header>
 <h1 id="t">Setting up openVaim</h1>
-<p>Downloading maps, agents and skins. This happens once; later updates only download what changed.</p>
+<p>Downloading maps, agents and skins. This happens once; this frozen build never updates itself.</p>
 <div class="prog"><div class="top"><span id="n">Checking installed files…</span><span id="pc"></span></div>
 <div class="bar busy" id="bar"><i id="b"></i></div><div class="sub"><span id="z"></span><span id="s"></span></div></div>
 <div class="note" id="e" hidden><b id="et"></b><div id="ed"></div><small id="ex"></small></div>
 <footer><div class="trust"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#7d8995" stroke-width="2"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>
-<span>From the official openVaim release on GitHub. Every file is checked before it is saved.</span></div>
+<span>From the frozen openVaim release on GitHub (izzy586/open-aim). Every file is checked before it is saved.</span></div>
 <button id="r" hidden>Try again</button><button class="alt" id="q" title="Your progress is saved">Close</button></footer>
 </main><script>
 const $=id=>document.getElementById(id);
@@ -212,7 +212,7 @@ function ensure({ app, BrowserWindow, ipcMain, resources = process.resourcesPath
     const win = new BrowserWindow({ width: 560, height: 390, useContentSize: true, resizable: false, maximizable: false,
       fullscreenable: false, minimizable: true, title: "openVaim setup", backgroundColor: "#0f1923", autoHideMenuBar: true,
       show: false, icon: path.join(__dirname, "build", "icon.ico"),
-      webPreferences: { preload: path.join(__dirname, "game-files-preload.js"), sandbox: true, contextIsolation: true } });
+      webPreferences: { preload: path.join(__dirname, "game-files-preload.js"), sandbox: true, contextIsolation: true, nodeIntegration: false } });
     const send = (state) => { if (!win.isDestroyed()) win.webContents.send("game-files:state", state); };
     const run = async () => {
       controller = new AbortController();

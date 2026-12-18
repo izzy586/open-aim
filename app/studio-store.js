@@ -235,26 +235,32 @@ function remove(code) {
 let savedHook = null;
 const onSaved = (fn) => { savedHook = fn; };
 
-function register(ipcMain) {
-  ipcMain.handle("aim:studio:list", () => list());
-  ipcMain.handle("aim:studio:get", (_e, code) => get(code));
-  ipcMain.handle("aim:studio:save", (_e, payload) => {
+function register(ipcMain, getWindow) {
+  const check = (event) => {
+    const win = getWindow && getWindow();
+    if (!win || event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame)
+      throw new Error("Studio is only available in the trainer window.");
+  };
+  const handle = (name, fn) => ipcMain.handle(name, (event, ...args) => { check(event); return fn(event, ...args); });
+  handle("aim:studio:list", () => list());
+  handle("aim:studio:get", (_e, code) => get(code));
+  handle("aim:studio:save", (_e, payload) => {
     const out = save(payload || {});
     // studio-autoexport-v1: main.js re-exports the lobby version of this drill, if it has one.
     if (savedHook) setImmediate(() => { try { savedHook(out.code); } catch (err) { console.warn("Creator save hook:", err); } });
     return out;
   });
-  ipcMain.handle("aim:studio:remove", (_e, code) => remove(code));
-  ipcMain.handle("aim:studio:record", (_e, payload) => record(payload || {}));
-  ipcMain.handle("aim:studio:clearRecording", () => clearRecording());
-  ipcMain.handle("aim:studio:runs", () => runList());
-  ipcMain.handle("aim:studio:saveRun", (_e, payload) => runSave(payload || {}));
-  ipcMain.handle("aim:studio:renameRun", (_e, payload) => runRename(payload || {}));
-  ipcMain.handle("aim:studio:removeRun", (_e, id) => runRemove(id));
-  ipcMain.handle("aim:studio:bots", () => botList());
-  ipcMain.handle("aim:studio:saveBot", (_e, payload) => botSave(payload || {}));
-  ipcMain.handle("aim:studio:renameBot", (_e, payload) => botRename(payload || {}));
-  ipcMain.handle("aim:studio:removeBot", (_e, id) => botRemove(id));
+  handle("aim:studio:remove", (_e, code) => remove(code));
+  handle("aim:studio:record", (_e, payload) => record(payload || {}));
+  handle("aim:studio:clearRecording", () => clearRecording());
+  handle("aim:studio:runs", () => runList());
+  handle("aim:studio:saveRun", (_e, payload) => runSave(payload || {}));
+  handle("aim:studio:renameRun", (_e, payload) => runRename(payload || {}));
+  handle("aim:studio:removeRun", (_e, id) => runRemove(id));
+  handle("aim:studio:bots", () => botList());
+  handle("aim:studio:saveBot", (_e, payload) => botSave(payload || {}));
+  handle("aim:studio:renameBot", (_e, payload) => botRename(payload || {}));
+  handle("aim:studio:removeBot", (_e, id) => botRemove(id));
 }
 
 module.exports = { all, recording, register, rename, onSaved, setRank };

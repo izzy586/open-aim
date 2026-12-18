@@ -49,7 +49,7 @@ function server(t, out, { cutFirst = 0, missingPack = false } = {}) {
   const requests = [];
   let cuts = cutFirst;
   const srv = http.createServer((req, res) => {
-    const m = /^\/unkwsr\/open-aim\/releases\/download\/(v[\d.]+)\/([\w.-]+)$/.exec(req.url);
+    const m = /^\/izzy586\/open-aim\/releases\/download\/(v[\d.]+)\/([\w.-]+)$/.exec(req.url);
     const file = m && path.join(out, m[2]);
     requests.push({ name: m?.[2], range: req.headers.range || null });
     if (!file || !fs.existsSync(file) || (missingPack && m[2].endsWith(".bin"))) { res.writeHead(404); return res.end(); }

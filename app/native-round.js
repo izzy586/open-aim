@@ -13,7 +13,7 @@ const { spawn } = require("child_process");
 // data/, assets-local/); the web files it reads are resources/site + resources/base (AIMVAL_UPSTREAM).
 const PACKAGED = require("electron").app.isPackaged;
 const NATIVE_ROOT = PACKAGED ? path.join(process.resourcesPath, "native") : path.resolve(__dirname, "../../native-push");
-const EXE = process.env.AIM_NATIVE_EXE || path.join(NATIVE_ROOT, PACKAGED ? "aimval-engine.exe" : "build/release/apps/client/aimval-engine.exe");
+const EXE = path.join(NATIVE_ROOT, PACKAGED ? "aimval-engine.exe" : "build/release/apps/client/aimval-engine.exe");
 const UPSTREAM = (PACKAGED ? process.resourcesPath : path.resolve(__dirname, "..")).replace(/\\/g, "/");
 const NL = "\n";
 const BIG_VALUE = 20000; // localStorage values longer than this (history, caches) are not settings
@@ -246,8 +246,9 @@ function register({ app, ipcMain, getWindow, itemFor, appId }) {
     return { ok: true };
   }
 
-  ipcMain.handle("aim:native:state", () => ({ available: available(), running: !!engine }));
-  ipcMain.handle("aim:native:warm", async () => {
+  ipcMain.handle("aim:native:state", (event) => event.sender === getWindow()?.webContents ? { available: available(), running: !!engine } : { available: false, running: false });
+  ipcMain.handle("aim:native:warm", async (event) => {
+    if (event.sender !== getWindow()?.webContents) return { ok: false, msg: "not the game window" };
     if (!available()) return { ok: false };
     try { await ensure(); return { ok: true }; } catch (err) { return { ok: false, msg: err.message }; }
   });

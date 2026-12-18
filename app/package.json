@@ -9,7 +9,7 @@
   "scripts": {
     "prestart": "node ../scripts/build-scenarios.mjs",
     "start": "electron .",
-    "prebuild": "node ../scripts/build-scenarios.mjs && node ../scripts/content-list.mjs && node ../scripts/copy-vc-runtime.mjs",
+    "prebuild": "node ../scripts/build-scenarios.mjs && node ../scripts/content-list.mjs",
     "build": "electron-builder --win portable nsis",
     "check": "node ../scripts/build-scenarios.mjs --check",
     "test": "npm run check && node --test \"../scripts/test-*.cjs\""
@@ -21,7 +21,8 @@
       "output": "dist"
     },
     "extraMetadata": {
-      "main": "worker-test-main.cjs"
+      "main": "worker-test-main.cjs",
+      "openVaimReleaseRepository": "izzy586/open-aim"
     },
     "files": [
       "*.js",
@@ -60,19 +61,12 @@
         ]
       },
       {
-        "from": "../../native-push/build/release/apps/client",
+        "from": "../vendor/native",
         "to": "native",
         "filter": [
           "aimval-engine.exe",
           "*.dll",
           "data/**/*"
-        ]
-      },
-      {
-        "from": "build/vc-runtime",
-        "to": "native",
-        "filter": [
-          "*.dll"
         ]
       }
     ],
@@ -81,7 +75,8 @@
         "portable",
         "nsis"
       ],
-      "icon": "build/icon.ico"
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false
     },
     "portable": {
       "artifactName": "openVaim.exe"

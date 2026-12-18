@@ -141,11 +141,17 @@ async function backUpLive(reason) {
 
 // IPC handlers for the Backups panel (window.__aimDesktop.backups in preload.js).
 function register(ipcMain, getWindow) {
-  ipcMain.handle("aim:backups:list", () => list());
-  ipcMain.handle("aim:backups:create", () => backUpLive("manual"));
-  ipcMain.handle("aim:backups:restore", (_e, id) => scheduleRestore(String(id)));
-  ipcMain.handle("aim:backups:open", () => { fs.mkdirSync(root(), { recursive: true }); shell.openPath(root()); });
-  ipcMain.handle("aim:backups:export", async (_e, id, locale) => {
+  const check = (event) => {
+    const win = getWindow();
+    if (!win || event.sender !== win.webContents || event.senderFrame !== win.webContents.mainFrame)
+      throw new Error("Backups are only available in the trainer window.");
+  };
+  const handle = (name, fn) => ipcMain.handle(name, (event, ...args) => { check(event); return fn(event, ...args); });
+  handle("aim:backups:list", () => list());
+  handle("aim:backups:create", () => backUpLive("manual"));
+  handle("aim:backups:restore", (_e, id) => scheduleRestore(String(id)));
+  handle("aim:backups:open", () => { fs.mkdirSync(root(), { recursive: true }); shell.openPath(root()); });
+  handle("aim:backups:export", async (_e, id, locale) => {
     const res = await dialog.showOpenDialog(getWindow(), {
       title: locale === "ru" ? "Выберите папку для резервной копии" : "Choose where to save the backup",
       properties: ["openDirectory", "createDirectory"],
@@ -157,7 +163,7 @@ function register(ipcMain, getWindow) {
     shell.showItemInFolder(path.join(dest, "backup.json"));
     return dest;
   });
-  ipcMain.handle("aim:backups:import", async (_e, locale) => {
+  handle("aim:backups:import", async (_e, locale) => {
     const res = await dialog.showOpenDialog(getWindow(), {
       title: locale === "ru" ? "Выберите папку с резервной копией AimTrainer" : "Choose an AimTrainer backup folder",
       properties: ["openDirectory"],

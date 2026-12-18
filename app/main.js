@@ -9,7 +9,6 @@ const path = require("path");
 const crypto = require("crypto");
 const backups = require("./backups");
 const studio = require("./studio-store");
-const communityFeed = require("./community-feed");
 
 // Test copy: when run from source (every Start Test Game launcher), keep player data and backups in
 // test-data/ and use port 8137, separate from the real game.
@@ -35,8 +34,7 @@ if (process.env.AIM_PROFILE) {
 
 // The game is served on port 8000 (8137 in this test copy). If another program uses it,
 // start the app with --port=<number> (add it to the shortcut's Target) or set AIM_PORT.
-// Settings and training history are saved per port, and Discord sign-in (Community
-// Workshop) only works on 8000 and 8137, the two ports registered with Discord.
+// Settings and training history are saved per port.
 // From open-aim PR 9 (marker `port-option-v1`).
 const DEFAULT_PORT = 8000;
 function pickPort() {
@@ -89,7 +87,7 @@ const HIDE_CSS = `
 const UI_CSS = fs.readFileSync(path.join(__dirname, "ui.css"), "utf-8");
 // Esports broadcast look for the whole app (lobby, results, HUD, menus, studio).
 // match-lobby-v1: VALORANT Training as one screen (match-lobby.js / match-lobby.css).
-const THEME_CSS = ["theme-esports.css", "match-lobby.css", "playlist.css", "workshop-layout.css", "movement-hud.css"].map((f) => fs.readFileSync(path.join(__dirname, f), "utf-8")).join("\n");
+const THEME_CSS = ["theme-esports.css", "match-lobby.css", "playlist.css", "movement-hud.css"].map((f) => fs.readFileSync(path.join(__dirname, f), "utf-8")).join("\n");
 const drillPlan = require("./drill-plan"); // drill-plan-v1: bot spots for the lobby's drill map
 const drill3d = require("./drill-3d"); // workshop-3d-v1: 3D card pictures in the Community Workshop
 const DRILL_3D_DIR = () => path.join(app.getPath("userData"), "drill-3d");
@@ -118,7 +116,6 @@ const MATCH_LOBBY_JS = fs.readFileSync(path.join(__dirname, "match-lobby.js"), "
 // playlist-v1 (3 Dec 2026): Playlists in the lobby, drills played back to back (playlist.js / playlist.css).
 const PLAYLIST_JS = fs.readFileSync(path.join(__dirname, "playlist.js"), "utf-8");
 // workshop-layout-v1 (3 Dec 2026): Community Workshop as "featured + shelves" (workshop-layout.js / .css).
-const WORKSHOP_LAYOUT_JS = fs.readFileSync(path.join(__dirname, "workshop-layout.js"), "utf-8");
 // Offline only: hides sign-in, leaderboards, cloud sync and the site's play counts.
 const OFFLINE_CSS = fs.readFileSync(path.join(__dirname, "offline.css"), "utf-8");
 // Moves the lobby sidebar (Quick start, Favorites, Creator, Manual) into the top bar.
@@ -159,7 +156,6 @@ const HIT_SOUND_JS = fs.readFileSync(path.join(__dirname, "hit-sound.js"), "utf-
 const ANGLE_AIDS_JS = fs.readFileSync(path.join(__dirname, "angle-aids.js"), "utf-8");
 // Collection: lobby tab for weapon skins, pre-rendered pictures in site/aim-ui/collection (collection.js).
 const COLLECTION_JS = fs.readFileSync(path.join(__dirname, "collection.js"), "utf-8");
-const LEADERBOARDS_JS = fs.readFileSync(path.join(__dirname, "leaderboards.js"), "utf-8"); // leaderboards-page-v1
 // Target Workshop tab, rebuilt (target-workshop.js; the lobby hands it the tab via aim-target-workshop-rebuild).
 const TARGET_WORKSHOP_JS = fs.readFileSync(path.join(__dirname, "target-workshop.js"), "utf-8");
 // enemy-rank-v1: rank badge + arrows on the lobby drill cards (enemy-rank-cards.js).
@@ -177,14 +173,10 @@ const PLAYER_TOOLS_JS = fs.readFileSync(path.join(__dirname, "player-tools.js"),
 const STUDIO_DIR = path.join(__dirname, "studio");
 const STUDIO_PATH = "/studio/";
 const STUDIO_LAUNCH_JS = fs.readFileSync(path.join(__dirname, "studio-launch.js"), "utf-8");
-const COMMUNITY_WORKSHOP_JS = fs.readFileSync(path.join(__dirname, "community-workshop.js"), "utf-8");
-const WORKSHOP_3D_JS = fs.readFileSync(path.join(__dirname, "workshop-3d-covers.js"), "utf-8"); // workshop-3d-v1
 // From release 1.3.0 (14 Nov 2026): VALORANT settings import and the in-app updater (GitHub releases).
 const VALORANT_IMPORT_JS = ["valorant-import.js", "valorant-import-ui.js"]
   .map(name => fs.readFileSync(path.join(__dirname, name), "utf-8")).join("\n");
 const VALORANT_IMPORT_CSS = fs.readFileSync(path.join(__dirname, "valorant-import.css"), "utf-8");
-const RELEASE_UPDATES_JS = fs.readFileSync(path.join(__dirname, "release-updates-ui.js"), "utf-8");
-const RELEASE_UPDATES_CSS = fs.readFileSync(path.join(__dirname, "release-updates.css"), "utf-8");
 
 // Shooting error graph (shooting-error.js). The game's frame loop is served with one extra
 // call that hands every shot (its total spread and the spray part) to the graph.
@@ -216,7 +208,7 @@ const langScripts = new Map();
 // insertCSS sheets are not in document.styleSheets, where the translator looks (i18n/css-content.cjs).
 const { cssContentRules } = require("./i18n/css-content.cjs");
 let langCss = null;
-const langCssRules = () => langCss ??= [HIDE_CSS, UI_CSS, THEME_CSS, OFFLINE_CSS, VALORANT_IMPORT_CSS, RELEASE_UPDATES_CSS]
+const langCssRules = () => langCss ??= [HIDE_CSS, UI_CSS, THEME_CSS, OFFLINE_CSS, VALORANT_IMPORT_CSS]
   .map(cssContentRules).filter(Boolean).join("\n");
 function langScript(code) {
   if (!langScripts.has(code)) {
@@ -288,7 +280,6 @@ const UI_SCRIPTS = [
   ["VIDEO SETTINGS", VIDEO_SETTINGS_JS],
   ["LOBBY BAR", LOBBY_BAR_JS],
   ["COLLECTION", COLLECTION_JS],
-  ["LEADERBOARDS", LEADERBOARDS_JS],
   ["TARGET WORKSHOP", TARGET_WORKSHOP_JS],
   ["ENEMY RANK CARDS", ENEMY_RANK_CARDS_JS],
   ["BUDDY COLLECTION", BUDDY_COLLECTION_JS],
@@ -302,12 +293,8 @@ const UI_SCRIPTS = [
   ["AUTO EQUIP SETTING", AUTO_EQUIP_SETTING_JS],
   ["DISCORD STATUS SETTING", DISCORD_STATUS_SETTING_JS],
   ["STUDIO LAUNCH", STUDIO_LAUNCH_JS],
-  ["COMMUNITY WORKSHOP", COMMUNITY_WORKSHOP_JS],
-  ["WORKSHOP LAYOUT", WORKSHOP_LAYOUT_JS],
-  ["WORKSHOP 3D COVERS", WORKSHOP_3D_JS],
   ["SHOT GRAPH", SHOT_GRAPH_JS],
   ["MOVEMENT HUD", MOVEMENT_HUD_JS],
-  ["RELEASE UPDATES", RELEASE_UPDATES_JS],
   ["VALORANT IMPORT", VALORANT_IMPORT_JS],
   ["BRAND NAME", BRAND_NAME_JS],
 ];
@@ -348,192 +335,8 @@ const ALWAYS_ALLOWED = new Set(["devtools:", "data:", "blob:", "about:", "chrome
 const WORKSHOP_LIST = "/prod-api/api/v1/public/val/aimlab/workshop";
 const SCENE_PREFIX = "/prod-api/api/v1/public/val/aimlab/scenes/";
 const COMMUNITY_ITEMS = "/prod-api/api/v1/public/val/aimlab/pw/items";
-// The local workshop service runs separately during development. A deployed
-// endpoint can be supplied with AIM_WORKSHOP_API; failure always falls back to
-// the library bundled with this test copy.
-// workshop-online-default-v1: installed and source copies both use the public service.
-// For a local workshop service set AIM_WORKSHOP_API=http://127.0.0.1:8138 before npm start.
-const WORKSHOP_API_ONLINE = "https://aimtrainer-workshop.aimtw-hub.workers.dev";
-const WORKSHOP_API_BASE = (process.env.AIM_WORKSHOP_API || WORKSHOP_API_ONLINE).replace(/\/$/, "");
-const WORKSHOP_READ_TIMEOUT = /^http:\/\/(?:127\.0\.0\.1|localhost)(?::|\/|$)/i.test(WORKSHOP_API_BASE) ? 650 : 5000;
-const DISCORD_CLIENT_ID = "1569347030931738865";
-// Discord returns to this game's own local server, whichever port it runs on (8000 in
-// the release, 8137 in the test copy). Both are registered with the service and Discord.
-const WORKSHOP_REDIRECT = `http://127.0.0.1:${PORT}/api/local/workshop/oauth/callback`;
-// An upload the moderator is trying out before deciding: listed in VALORANT Training and
-// served like a drill of their own until it is decided or the game closes.
+// no workshop service in this build, catalog routes just answer empty
 let reviewPreview = null;
-const WORKSHOP_SESSION_FILE = path.join(app.getPath("userData"), "workshop-session.json");
-let oauthPending = null;
-// A session is only ever sent to the service that issued it: switching between the
-// local and online launchers must not hand one service's token to the other.
-function savedWorkshopSession() {
-  try {
-    const saved = JSON.parse(fs.readFileSync(WORKSHOP_SESSION_FILE, "utf8"));
-    return saved && saved.api === WORKSHOP_API_BASE && typeof saved.token === "string" ? saved : null;
-  } catch { return null; }
-}
-function forgetWorkshopSession() {
-  try { fs.unlinkSync(WORKSHOP_SESSION_FILE); }
-  catch (error) { if (error.code !== "ENOENT") throw error; }
-}
-// Errors carry .offline (service not reached) or .status (service answered with an error),
-// and always a message that can be shown to the player as is.
-async function workshopRequest(route, { method = "GET", body, authorized = false } = {}) {
-  const saved = authorized ? savedWorkshopSession() : null;
-  if (authorized && !saved?.token) throw new Error("Sign in with Discord first.");
-  let response;
-  try {
-    response = await fetch(WORKSHOP_API_BASE + route, {
-      method, signal: AbortSignal.timeout(12000),
-      headers: { ...(body ? { "content-type": "application/json" } : {}),
-        ...(saved ? { authorization: "Bearer " + saved.token } : {}) },
-      ...(body ? { body: JSON.stringify(body) } : {}),
-    });
-  } catch (error) {
-    const failure = new Error(error?.name === "TimeoutError"
-      ? "The workshop service took too long to answer. Try again."
-      : "Could not reach the workshop service. Check your connection.");
-    failure.offline = true;
-    throw failure;
-  }
-  // An outage page from the host is HTML, not JSON.
-  let result = null;
-  try { result = await response.json(); } catch {}
-  if (!response.ok || !result || typeof result !== "object") {
-    const failure = new Error(typeof result?.error === "string" && result.error
-      ? result.error : "The workshop service is unavailable. Try again later.");
-    failure.status = response.status;
-    throw failure;
-  }
-  return result;
-}
-function notifyWorkshopAuth(message) {
-  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send("aim:workshop:auth", message);
-}
-
-// The page Discord sign-in returns to in the player's browser: a small dark card in the game's
-// style (fixed wording only, nothing from the request is shown). Removes the one-time code from
-// the address bar once it has been used.
-function signInPage(ok, title, text) {
-  const esc = (value) => String(value).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>openVaim sign-in</title><style>
-html,body{height:100%;margin:0}body{display:grid;place-items:center;background:#0b0d12;color:#d6d9df;font:15px/1.5 "Bahnschrift","Segoe UI",system-ui,sans-serif}
-.card{width:min(400px,calc(100% - 40px));box-sizing:border-box;padding:30px 32px 28px;text-align:center;background:#12151c;border:1px solid #262b36;border-top:3px solid ${ok ? "#ff4655" : "#9aa1ae"};border-radius:10px;box-shadow:0 18px 50px #0008}
-.mark{display:inline-grid;place-items:center;width:42px;height:42px;margin-bottom:14px;border-radius:50%;background:${ok ? "#ff465522" : "#9aa1ae22"};color:${ok ? "#ff4655" : "#c2c7d0"};font-size:22px;font-weight:800}
-h1{margin:0 0 6px;font-size:22px;font-weight:800;color:${ok ? "#ff5a67" : "#ffffff"}}p{margin:0;color:#a7adb9}
-.brand{margin-top:18px;font-size:11px;font-weight:700;letter-spacing:.18em;color:#5d6472}
-</style><div class="card"><div class="mark">${ok ? "&#10003;" : "!"}</div><h1>${esc(title)}</h1><p>${esc(text)}</p><div class="brand">OPENVAIM</div></div>
-<script>history.replaceState(null,"",location.pathname)</script></html>`;
-}
-async function finishWorkshopLogin(url, res) {
-  const pending = oauthPending;
-  // Only the request carrying this sign-in's own state may use it up. Anything else that
-  // reaches this address (another web page, a stale tab) is answered without touching the
-  // sign-in in progress and without a message in the game.
-  const given = Buffer.from(String(url.searchParams.get("state") || ""));
-  const expected = Buffer.from(pending ? pending.state : "");
-  const matches = !!pending && given.length === expected.length && crypto.timingSafeEqual(given, expected);
-  if (matches) oauthPending = null; // an authorization code can be submitted only once
-  const fail = (message) => {
-    if (matches) notifyWorkshopAuth({ ok: false, message });
-    res.writeHead(400, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
-    const safe = message.includes("cancelled")
-      ? "Sign-in was cancelled. You can close this tab."
-      : message.includes("outdated") || message.includes("Not found")
-      ? "The workshop service is outdated. Restart it, then try Publish again."
-      : message.includes("Discord rejected")
-      ? "Discord rejected the sign-in code. Start a new sign-in from openVaim."
-      : message.includes("expired") || message.includes("security check")
-      ? "This sign-in expired or failed the security check. Start again from openVaim."
-      : "The workshop service could not finish sign-in. Check the connection, then try again.";
-    res.end(signInPage(false, "Sign-in didn't finish", safe));
-  };
-  if (!matches || Date.now() - pending.started > 300000) {
-    return fail("Discord sign-in expired or the security check failed.");
-  }
-  if (!url.searchParams.get("code")) {
-    return fail(url.searchParams.get("error") ? "Discord sign-in was cancelled." : "Discord sign-in expired or the security check failed.");
-  }
-  try {
-    const result = await workshopRequest("/v1/auth/discord/exchange", { method: "POST",
-      body: { code: url.searchParams.get("code"), verifier: pending.verifier, redirectUri: WORKSHOP_REDIRECT } });
-    const temp = WORKSHOP_SESSION_FILE + ".tmp";
-    fs.mkdirSync(path.dirname(WORKSHOP_SESSION_FILE), { recursive: true });
-    fs.writeFileSync(temp, JSON.stringify({ api: WORKSHOP_API_BASE, token: result.token, user: result.user }));
-    fs.renameSync(temp, WORKSHOP_SESSION_FILE);
-    notifyWorkshopAuth({ ok: true, user: result.user });
-    res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
-    res.end(signInPage(true, "Signed in!", "You can close this tab and return to openVaim."));
-  } catch (error) { fail(error.message); }
-}
-async function workshopRead(route) {
-  try {
-    const response = await fetch(WORKSHOP_API_BASE + route, { signal: AbortSignal.timeout(WORKSHOP_READ_TIMEOUT) });
-    if (!response.ok || Number(response.headers.get("content-length") || 0) > 2_000_000) return null;
-    const value = await response.json();
-    return value && value.code === "00000" ? value.data : null;
-  } catch {
-    return null;
-  }
-}
-// The lobby asks for the catalog several times while it opens (home, list, batch). One
-// answer, good or failed, is shared for a short while, so an unreachable service costs one
-// timeout instead of one per request.
-// list-size-v1 (2 Dec 2026): 20 s -> 5 min. The catalog read was ~3 of every 4 requests to the service (Cloudflare
-// logs, 94k/day against a 100k free limit). Refresh, publishing, likes and mod actions still clear it at once.
-const COMMUNITY_CACHE_MS = 300000;
-let communityCache = { at: 0, promise: null };
-const communityItems = new Map(); // workshop-download-v1: catalog entries as the service sent them
-const communitySceneCache = new Map();
-function approvedCommunityCards() {
-  if (communityCache.promise && Date.now() - communityCache.at < COMMUNITY_CACHE_MS) return communityCache.promise;
-  const promise = loadCommunityCards().catch((error) => {
-    console.log(`COMMUNITY WORKSHOP: ${error && error.message}`);
-    return [];
-  });
-  const entry = { at: Date.now(), promise };
-  communityCache = entry;
-  // An empty answer (service slow or unreachable) is kept only 20 s, as before, so the list comes back soon.
-  promise.then((cards) => { if (!cards.length && communityCache === entry) entry.at = Date.now() - COMMUNITY_CACHE_MS + 20000; });
-  return promise;
-}
-async function loadCommunityCards() {
-  const items = [];
-  // list-size-v1 (2 Dec 2026): one request for up to 500 drills (the service then had 108, which cost 2 requests per
-  // read in pages of 100). An older service ignores size and answers 100 per page: a page of exactly 100 asks the next.
-  for (let page = 1; page <= 50; page++) {
-    const batch = await workshopRead("/v1/workshop?page=" + page + "&size=500");
-    if (!Array.isArray(batch)) break;
-    items.push(...batch);
-    if (batch.length !== 100 && batch.length !== 500) break;
-  }
-  // Bundled training scenarios are seeded in the local service for testing,
-  // but they are not community uploads and have their own scene source.
-  const uploads = items.filter((item) => !trainingSet.scenes[item.shareCode]);
-  for (const item of uploads) {
-    communityItems.set(item.shareCode, item); // workshop-download-v1
-    // description-v1: a downloaded drill takes the creator's newer name and description
-    const kept = downloads().get(item.shareCode);
-    if (kept && (kept.item.name !== item.name || (kept.item.description || "") !== (item.description || ""))) {
-      kept.item = { ...kept.item, name: item.name, description: item.description || null };
-      try { fs.writeFileSync(path.join(DOWNLOAD_DIR(), item.shareCode + ".json"), JSON.stringify({ item: kept.item, scene: kept.scene, at: kept.at })); } catch {}
-    }
-  }
-  // workshop-idle-v1: a published drill's scene never changes, so it is read once per session (every refresh used to
-  // re-read the scene of each drill without a summary: one D1 read per drill every 20 s).
-  const entries = await Promise.all(uploads.map(async (item) => {
-    if (item.facts) return { item, scene: null };
-    if (!communitySceneCache.has(item.shareCode)) {
-      const scene = await workshopRead("/v1/scenes/" + item.shareCode);
-      if (scene) communitySceneCache.set(item.shareCode, scene);
-      return { item, scene };
-    }
-    return { item, scene: communitySceneCache.get(item.shareCode) };
-  }));
-  return communityFeed.catalog(entries);
-}
 let trainingSet = { items: [], scenes: {} };
 // drill-rename-v1: lobby rename only where the scenario sources are (this unpacked copy, never a packed release).
 const RENAME_DIR = !app.isPackaged && fs.existsSync(path.join(__dirname, "..", "scenarios")) ? path.join(__dirname, "..", "scenarios") : null;
@@ -662,16 +465,6 @@ if (!app.requestSingleInstanceLock()) {
   process.exit(0);
 }
 
-if (app.isPackaged && process.platform === "win32" && !process.env.PORTABLE_EXECUTABLE_FILE) {
-  try {
-    const { recoverInterruptedPatch } = require("./patch-apply.cjs");
-    if (!recoverInterruptedPatch(path.dirname(app.getPath("exe")), app.getPath("userData"))) process.exit(0);
-  } catch (error) {
-    dialog.showErrorBox("openVaim", `Could not recover the interrupted update. Run the full installer to repair the game.\n\n${error.message}`);
-    process.exit(1);
-  }
-}
-
 // Desktop shell settings saved on this PC (Discord status). video-rows-v1 (15 Dec 2026): the VSync (desktop) row is
 // gone (it only changed how the menus are drawn, never native rounds); VSync is always off, old saves are ignored.
 const SHELL_FILE = path.join(app.getPath("userData"), "shell-settings.json");
@@ -680,9 +473,9 @@ try {
   shellSettings = { ...shellSettings, ...JSON.parse(fs.readFileSync(SHELL_FILE, "utf-8")) };
 } catch {}
 const VSYNC = false;
-// discord-status-v1 (discord-status.js): Discord status with Join/Download buttons; on unless the player turned it off.
+// discord-status-v1 (discord-status.js): Discord status, off by default here.
 const discordStatus = require("./discord-status");
-const discordStatusOn = () => shellSettings.discordStatus !== false;
+const discordStatusOn = () => shellSettings.discordStatus === true;
 ipcMain.on("aim:discord:get", (event) => { event.returnValue = discordStatusOn(); });
 ipcMain.on("aim:discord:set", (_event, on) => {
   shellSettings.discordStatus = on === true;
@@ -894,19 +687,13 @@ async function handle(req, res) {
     const body = await readJsonBody(req);
     const list = Array.isArray(body) ? body : Array.isArray(body?.codes) ? body.codes : [];
     const codes = new Set(list.filter((code) => typeof code === "string").slice(0, 500));
-    const cards = await approvedCommunityCards();
-    sendJson(req, res, communityFeed.OK(cards.filter((card) => codes.has(card.code))));
+    sendJson(req, res, { code: "00000", data: [], msg: "", local: true });
     return;
   }
   if (/^\/prod-api\/api\/v1\/public\/val\/aimlab\/pw\/covers\/default-arena(?:-s)?\.jpg$/.test(requested)) {
     res.writeHead(302, { Location: "/local/training-range-thumb.png" }).end();
     return;
   }
-  if (requested === "/api/local/workshop/oauth/callback") {
-    await finishWorkshopLogin(url, res);
-    return;
-  }
-
   // Polls are an online lobby feature; the offline game has no active polls.
   if (requested === "/prod-api/api/v1/public/val/aimlab/polls") {
     sendJson(req, res, { code: "00000", data: { running: [], ended: [] }, msg: "", local: true });
@@ -962,34 +749,20 @@ async function handle(req, res) {
   // and while you record a copycat's run, the recording scene.
   const rec = studio.recording();
   const mine = [reviewPreview, rec, ...studio.all(), ...downloadedList()].filter(Boolean); // workshop-download-v1: downloads last
-  // Community pictures from the workshop service: a cover the moderator set
-  // (/pw/covers/<code>-<version>[-s].jpg, the address the page builds from coverCode)
-  // and a creator's Discord picture (/api/local/workshop/avatar/<code>).
-  // player-avatar-v1: a leaderboard player's Discord picture by the handle the board sent
-  // (/api/local/workshop/player/<av_key>); the service looks the account up, we never see a Discord ID.
-  const picture = /^\/prod-api\/api\/v1\/public\/val\/aimlab\/pw\/covers\/([a-f0-9]{16})-(\d{1,16})(?:-s)?\.jpg$/.exec(requested) ||
-    /^\/api\/local\/workshop\/(avatar)\/([a-f0-9]{16})$/.exec(requested) ||
-    /^\/api\/local\/workshop\/(player)\/([a-f0-9]{20})$/.exec(requested);
-  if (picture) {
-    const kind = picture[1] === "avatar" ? "avatar" : picture[1] === "player" ? "player" : "cover";
-    const isAvatar = kind !== "cover";
-    const found = await workshopPicture(isAvatar ? picture[2] : picture[1], kind, isAvatar ? "" : picture[2]);
-    if (!found) { res.writeHead(404, { "Cache-Control": "max-age=600" }).end(); return; }
-    res.writeHead(200, { "Content-Type": found.type, "Content-Length": found.bytes.length, "Cache-Control": isAvatar ? "max-age=3600" : "max-age=86400" });
-    res.end(found.bytes);
-    return;
+  // no community pictures, covers/avatars 404
+  if (/^\/prod-api\/api\/v1\/public\/val\/aimlab\/pw\/covers\//.test(requested) || requested.startsWith("/api/local/workshop/")) {
+    res.writeHead(404, { "Cache-Control": "max-age=600" }).end(); return;
   }
   if (requested === COMMUNITY_ITEMS || requested === COMMUNITY_ITEMS + "/home" ||
       requested.startsWith(COMMUNITY_ITEMS + "/")) {
-    const cards = await approvedCommunityCards();
-    let payload;
-    if (requested === COMMUNITY_ITEMS + "/home") payload = communityFeed.home(cards);
-    else if (requested === COMMUNITY_ITEMS) payload = communityFeed.page(cards, url.searchParams);
-    else if (requested.startsWith(COMMUNITY_ITEMS + "/batch/")) {
-      const codes = new Set(requested.slice((COMMUNITY_ITEMS + "/batch/").length).split(","));
-      payload = communityFeed.OK(cards.filter((card) => codes.has(card.code)));
-    } else payload = communityFeed.OK(cards.find((card) => card.code === requested.slice(COMMUNITY_ITEMS.length + 1)) || null);
-    sendJson(req, res, payload);
+    // empty catalog
+    const empty = requested === COMMUNITY_ITEMS + "/home"
+      ? { stage: [], fresh: [], freshTotal: 0, hot: [], quality: [], local: true, capturedAt: new Date().toISOString() }
+      : requested === COMMUNITY_ITEMS
+        ? { list: [], total: 0, countAll: 0, countMap: 0, countBall: 0, countByMap: {},
+            localCoverage: { sourceTotal: 0, captured: 0, complete: true } }
+        : requested.startsWith(COMMUNITY_ITEMS + "/batch/") ? [] : null;
+    sendJson(req, res, { code: "00000", data: empty, msg: "", local: true });
     return;
   }
   if (requested === WORKSHOP_LIST) {
@@ -1089,7 +862,6 @@ async function handle(req, res) {
     if (!own) try { sendJson(req, res, JSON.parse(fs.readFileSync(file, "utf-8"))); return; } catch {}
     let scene = own ? own.scene : trainingSet.scenes[code] || null;
     if (!scene) { const f = resolve(SCENE_PREFIX + code)[1]; if (f) try { const j = JSON.parse(fs.readFileSync(f, "utf-8")); scene = j && j.data ? j.data : j; } catch {} }
-    if (!scene) scene = await workshopRead("/v1/scenes/" + code);
     let out = null;
     try { out = scene && drill3d.shape(scene); } catch (err) { console.log(`DRILL 3D ${code}: ${err.message}`); }
     if (!out) { res.writeHead(404).end(); return; }
@@ -1162,8 +934,7 @@ async function handle(req, res) {
     // The game's own scenes have the same 16-character codes and are files in this copy:
     // they are served from disk below, never asked of (or replaced by) the online service.
     const shipped = !own && !bundled && resolve(requested)[1];
-    const online = !own && !bundled && !shipped && /^[a-f0-9]{16}$/i.test(code) ? await workshopRead("/v1/scenes/" + code) : null;
-    let scene = own ? own.scene : bundled || online;
+    let scene = own ? own.scene : bundled;
     if (bundled && aimRushRoom.isCard(code)) scene = aimRushRoom.apply(scene, aimRushPicks[code]); // aim-rush-bots-v1
     if (bundled && drillNames[code]) scene = { ...scene, name: drillNames[code] }; // drill-names-v1
     if (scene) {
@@ -1273,7 +1044,8 @@ function createWindow(url) {
     fullscreen: startFull,
     backgroundColor: "#0f1923",
     icon: path.join(__dirname, "build", "icon.ico"),
-    webPreferences: { backgroundThrottling: false, preload: path.join(__dirname, "preload.js") },
+    webPreferences: { backgroundThrottling: false, preload: path.join(__dirname, "preload.js"),
+      contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   if (!startFull) win.maximize();
   // Game pages: show the window once the theme and startup screen are in, so the
@@ -1311,7 +1083,6 @@ function createWindow(url) {
         .catch(() => "en").then(code => win.webContents.insertCSS(themeFor(code))),
       win.webContents.insertCSS(OFFLINE_CSS),
       win.webContents.insertCSS(VALORANT_IMPORT_CSS),
-      win.webContents.insertCSS(RELEASE_UPDATES_CSS),
       win.webContents.mainFrame.executeJavaScript(STARTUP_SCREEN_RUN).catch((err) => console.log(`STARTUP SCREEN: ${err}`)),
     ]).catch(() => {}).finally(show);
     win.webContents.executeJavaScript(UI_SCRIPT_BATCH).catch((err) => console.log(`UI SCRIPTS: ${err}`));
@@ -1441,56 +1212,13 @@ require("./valorant-import-ipc").register(() => mainWindow, on => {
   shellSettings.vsync = on === true;
   fs.writeFileSync(SHELL_FILE, JSON.stringify(shellSettings, null, 2));
 });
-studio.register(ipcMain);
-ipcMain.handle("aim:workshop:login", async () => {
-  const health = await workshopRequest("/v1/health");
-  if (health.mode !== "auth-gated") {
-    throw new Error("The workshop service is outdated. Restart or redeploy it first.");
-  }
-  const state = crypto.randomBytes(24).toString("base64url");
-  const verifier = crypto.randomBytes(32).toString("base64url");
-  const challenge = crypto.createHash("sha256").update(verifier).digest("base64url");
-  oauthPending = { state, verifier, started: Date.now() };
-  const url = new URL("https://discord.com/oauth2/authorize");
-  for (const [key, value] of Object.entries({
-    response_type: "code", client_id: DISCORD_CLIENT_ID, scope: "identify",
-    redirect_uri: WORKSHOP_REDIRECT, state, code_challenge: challenge, code_challenge_method: "S256",
-  })) url.searchParams.set(key, value);
-  await shell.openExternal(url.toString());
-  return { opened: true };
-});
-ipcMain.handle("aim:workshop:status", async () => {
-  try { return await workshopRequest("/v1/me", { authorized: true }); }
-  catch (error) {
-    // Expired or refused: the saved session is useless, remove it.
-    if (error.status === 401) { try { forgetWorkshopSession(); } catch {} return { user: null }; }
-    // Service not reached: still signed in on this machine, so Sign out stays available
-    // and Publish reports the connection instead of opening Discord again.
-    const saved = savedWorkshopSession();
-    return saved?.user ? { user: saved.user, offline: true } : { user: null };
-  }
-});
-// supporter-perks-v1 (15 Dec 2026): a supporter picks the colour their name, ring and row bar are drawn in.
-// The service refuses the call for everyone else, so this only passes the key through.
-ipcMain.handle("aim:workshop:setPerk", async (_event, perk) => {
-  if (typeof perk !== "string" || !/^[a-z]{3,12}$/.test(perk)) throw new Error("Unknown colour.");
-  return workshopRequest("/v1/me/perk", { method: "POST", body: { perk }, authorized: true });
-});
-// supporter-title-v1: the supporter's title ("" = none); the service checks it against its fixed list.
-ipcMain.handle("aim:workshop:setTitle", async (_event, title) => {
-  if (typeof title !== "string" || title.length > 40) throw new Error("Unknown title.");
-  return workshopRequest("/v1/me/title", { method: "POST", body: { title }, authorized: true });
-});
-ipcMain.handle("aim:workshop:logout", () => {
-  oauthPending = null;
-  forgetWorkshopSession();
-  return { user: null };
-});
+studio.register(ipcMain, () => mainWindow);
 // Hit sound: the player's own file. Copied into the profile so moving the original doesn't break it.
 const HIT_SOUND_DIR = path.join(app.getPath("userData"), "custom-sounds");
 const HIT_SOUND_META = path.join(HIT_SOUND_DIR, "hit.json");
 const HIT_SOUND_TYPES = { ".ogg": "audio/ogg", ".mp3": "audio/mpeg", ".wav": "audio/wav" };
 ipcMain.handle("aim:hitsound:pick", async (event, locale) => {
+  if (!mainWindow || event.sender !== mainWindow.webContents) throw new Error("Not the game window.");
   const ru = locale === "ru";
   const owner = BrowserWindow.fromWebContents(event.sender) || undefined;
   const picked = await dialog.showOpenDialog(owner, { title: ru ? "Выберите звук попадания" : "Choose a hit sound",
@@ -1507,7 +1235,8 @@ ipcMain.handle("aim:hitsound:pick", async (event, locale) => {
   fs.writeFileSync(HIT_SOUND_META, JSON.stringify({ name: path.basename(source), file: "hit" + ext }));
   return { name: path.basename(source) };
 });
-ipcMain.handle("aim:hitsound:read", () => {
+ipcMain.handle("aim:hitsound:read", (event) => {
+  if (!mainWindow || event.sender !== mainWindow.webContents) return null;
   try {
     const meta = JSON.parse(fs.readFileSync(HIT_SOUND_META, "utf-8"));
     if (!/^hit\.(ogg|mp3|wav)$/.test(meta.file || "")) return null;
@@ -1515,367 +1244,6 @@ ipcMain.handle("aim:hitsound:read", () => {
     if (bytes.length === 0 || bytes.length > 1024 * 1024) return null;
     return { name: String(meta.name || meta.file).slice(0, 120), data: bytes.toString("base64") };
   } catch { return null; }
-});
-// The player's Discord picture. The game window may not load web images (every
-// non-local request is blocked), so the picture is fetched here and handed over
-// as a small data URL. One picture is kept for the session.
-let workshopAvatarCache = null;
-ipcMain.handle("aim:workshop:avatar", async () => {
-  const user = savedWorkshopSession()?.user;
-  if (!user || !/^\d{16,22}$/.test(user.id || "") || !/^[a-z0-9_]{1,40}$/i.test(user.avatar || "")) return { data: null };
-  const key = user.id + "/" + user.avatar;
-  if (workshopAvatarCache?.key === key) return { data: workshopAvatarCache.data };
-  try {
-    const response = await fetch(`https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=64`,
-      { signal: AbortSignal.timeout(10000) });
-    if (!response.ok || !(response.headers.get("content-type") || "").startsWith("image/")) return { data: null };
-    const bytes = Buffer.from(await response.arrayBuffer());
-    if (bytes.length === 0 || bytes.length > 300000) return { data: null };
-    workshopAvatarCache = { key, data: "data:image/png;base64," + bytes.toString("base64") };
-    return { data: workshopAvatarCache.data };
-  } catch { return { data: null }; }
-});
-// Pictures (covers, creator avatars) fetched from the workshop service and kept for a while;
-// a missing picture is remembered too, so a card without one costs one request.
-const workshopPictures = new Map();
-const WORKSHOP_PICTURE_DIR = () => path.join(app.getPath("userData"), "workshop-pictures");
-async function workshopPicture(code, kind, version) {
-  const key = kind + ":" + code + ":" + version;
-  const kept = workshopPictures.get(key);
-  if (kept && Date.now() - kept.at < (kind === "avatar" ? 600000 : kind === "player" ? 3600000 : 86400000)) return kept.value;
-  // cover-cache-v1 (11 Dec 2026): a cover never changes for its version, so it is kept on disk. Every start used to
-  // download all ~270 covers again (~0.17 s each, 6 at a time = several seconds before the Workshop filled in).
-  // player-avatar-v1: player pictures are kept on disk too (a full board is ~100 of them), re-read for a day.
-  const file = kind === "cover" && version ? path.join(WORKSHOP_PICTURE_DIR(), code + "-" + version + ".bin")
-    : kind === "player" ? path.join(WORKSHOP_PICTURE_DIR(), "p-" + code + ".bin") : null;
-  if (file) {
-    try {
-      const fresh = kind !== "player" || Date.now() - fs.statSync(file).mtimeMs < 86400000;
-      const buf = fresh ? fs.readFileSync(file) : null, at = buf ? buf.indexOf(10) : -1;
-      if (at > 0) {
-        const value = { type: buf.subarray(0, at).toString(), bytes: buf.subarray(at + 1) };
-        workshopPictures.set(key, { at: Date.now(), value });
-        return value;
-      }
-    } catch {}
-  }
-  let value = null;
-  try {
-    const path_ = kind === "player" ? "/v1/avatar/" + code : "/v1/workshop/" + code + "/" + kind;
-    const response = await fetch(WORKSHOP_API_BASE + path_, { signal: AbortSignal.timeout(8000) });
-    const type = response.headers.get("content-type") || "";
-    if (response.ok && /^image\/(png|jpeg|webp|gif)$/.test(type)) {
-      const bytes = Buffer.from(await response.arrayBuffer());
-      if (bytes.length > 0 && bytes.length <= 300000) value = { type, bytes };
-    }
-  } catch { return null; } // not reached: try again next time
-  if (file && value) try {
-    fs.mkdirSync(WORKSHOP_PICTURE_DIR(), { recursive: true });
-    fs.writeFileSync(file, Buffer.concat([Buffer.from(value.type + "\n"), value.bytes]));
-  } catch {}
-  // cover-cache-v1: drop the oldest entry instead of all of them (the catalog alone has more than 300 pictures).
-  if (workshopPictures.size >= 1000) workshopPictures.delete(workshopPictures.keys().next().value);
-  workshopPictures.set(key, { at: Date.now(), value });
-  return value;
-}
-// Like count and whether the signed-in player liked this drill.
-ipcMain.handle("aim:workshop:likeState", (_event, code) => {
-  if (!/^[a-f0-9]{16}$/i.test(String(code || ""))) throw new Error("Invalid drill.");
-  return workshopRequest("/v1/workshop/" + String(code).toLowerCase() + "/like", { authorized: !!savedWorkshopSession()?.token });
-});
-// Leaderboard: top 5 and your own best for a drill; send a finished round (kept only if it beats your best).
-// Refresh button in the Community Workshop: forget the shared catalog so the next read asks the service.
-ipcMain.handle("aim:workshop:refresh", () => { communityCache = { at: 0, promise: null }; return true; });
-// score-best-only-v1 (2 Dec 2026): a round is sent only when it beats the player's best the game already knows (from
-// the board read when the drill opened, or the last send). The service kept only the best anyway, and sending every
-// round hit its 600-rounds-per-network-a-day limit ("Too many rounds sent from this network today").
-const scoreBoards = new Map(); // code -> { account, board } (the last board read for the signed-in account)
-const keepBoard = (code, board) => {
-  if (board && typeof board === "object") scoreBoards.set(code, { account: savedWorkshopSession()?.user?.id || null, board });
-  return board;
-};
-// workshop-download-v1: download (on) or remove (off) a published drill; list = codes downloaded on this computer.
-ipcMain.handle("aim:workshop:downloads", () => [...downloads().keys()]);
-function saveDownload(code, item, scene) {
-  const file = path.join(DOWNLOAD_DIR(), code + ".json");
-  const entry = { item: { ...item, sort: 90 }, scene, at: Date.now() };
-  fs.mkdirSync(DOWNLOAD_DIR(), { recursive: true });
-  const temp = file + ".tmp";
-  fs.writeFileSync(temp, JSON.stringify(entry));
-  fs.renameSync(temp, file);
-  downloads().set(code, { ...entry, downloaded: true });
-}
-ipcMain.handle("aim:workshop:download", async (_event, code, on) => {
-  if (!/^[a-f0-9]{16}$/i.test(String(code || ""))) throw new Error("Invalid drill.");
-  code = String(code).toLowerCase();
-  const file = path.join(DOWNLOAD_DIR(), code + ".json");
-  if (!on) {
-    downloads().delete(code);
-    try { fs.unlinkSync(file); } catch {}
-    return { code, downloaded: false };
-  }
-  return downloadDrill(code);
-});
-async function downloadDrill(code) {
-  if (downloads().has(code)) return { code, downloaded: true };
-  if (!communityItems.has(code)) await approvedCommunityCards();
-  const item = communityItems.get(code);
-  if (!item) throw new Error("This drill is not in the Community Workshop any more.");
-  const scene = communitySceneCache.get(code) || await workshopRead("/v1/scenes/" + code);
-  if (!scene) throw new Error("The drill could not be downloaded. Check your connection and try again.");
-  saveDownload(code, item, scene);
-  return { code, downloaded: true };
-}
-// playlist-share-v1 (5 Dec 2026): share a playlist as a short code (PL-XXXXXXXX) on the workshop service. Your own Creator
-// drills (and drills you got from someone's shared playlist) travel inside it; official and Community drills go by code.
-const haveDrill = (code) => !!(trainingSet.scenes[code] || trainingSet.items.some((i) => i.shareCode === code) || downloads().has(code) || studio.all().some((e) => e.item.shareCode === code));
-ipcMain.handle("aim:playlist:share", async (_event, pl) => {
-  if (!pl || typeof pl !== "object" || !Array.isArray(pl.items)) throw new Error("Invalid playlist.");
-  const items = pl.items.slice(0, 20).filter((i) => i && /^[a-f0-9]{16}$/i.test(String(i.code || ""))).map((i) => ({ code: String(i.code).toLowerCase(), rounds: i.rounds, ...(i.rank ? { rank: String(i.rank) } : {}) }));
-  if (!items.length) throw new Error("Add a drill first.");
-  const drills = {}, own = studio.all();
-  for (const { code } of items) {
-    if (drills[code]) continue;
-    const entry = own.find((e) => e.item.shareCode === code) || (downloads().get(code)?.item?.shared ? downloads().get(code) : null);
-    if (!entry) continue;
-    const doc = typeof entry.scene.doc === "string" ? JSON.parse(entry.scene.doc) : entry.scene.doc;
-    drills[code] = { title: String(entry.item.name || "My drill").slice(0, 80), description: String(entry.item.description || "").slice(0, 500), doc };
-  }
-  return workshopRequest("/v1/playlists", { method: "POST", authorized: true, body: { name: String(pl.name || "").slice(0, 60), items, drills } });
-});
-// Read a shared playlist and put every drill it needs on this computer (My scenarios). Returns the playlist and the
-// codes that could not be fetched.
-ipcMain.handle("aim:playlist:get", async (_event, raw) => {
-  const code = String(raw || "").trim();
-  if (!/^PL-?[2-9A-HJKMNP-Z]{8}$/i.test(code)) throw new Error("That is not a playlist code.");
-  const pl = await workshopRequest("/v1/playlists/" + encodeURIComponent(code.toUpperCase()));
-  if (!pl || !Array.isArray(pl.items)) throw new Error("This playlist could not be read.");
-  for (const [c, d] of Object.entries(pl.drills || {})) {
-    if (!/^[a-f0-9]{16}$/.test(c) || !d || !d.item || !d.scene || d.item.shareCode !== c || downloads().has(c)) continue;
-    saveDownload(c, { ...d.item, shared: true }, d.scene);
-  }
-  const missing = [];
-  for (const it of pl.items) {
-    const c = String(it?.code || "").toLowerCase();
-    if (!/^[a-f0-9]{16}$/.test(c) || haveDrill(c)) continue;
-    try { await downloadDrill(c); } catch { missing.push(c); }
-  }
-  return { code: pl.code, name: pl.name, author: pl.author, items: pl.items, missing };
-});
-ipcMain.handle("aim:workshop:scores", async (_event, code, options) => {
-  if (!/^[a-f0-9]{16}$/i.test(String(code || ""))) throw new Error("Invalid drill.");
-  code = String(code).toLowerCase();
-  // board-recent-v1: one rolling board (the service's last-14-days window); limit 5..100.
-  const limit = Math.max(5, Math.min(100, Number(options?.limit) || 5));
-  const board = await workshopRequest("/v1/workshop/" + code + "/scores" + (limit === 5 ? "" : "?limit=" + limit), { authorized: !!savedWorkshopSession()?.token });
-  return keepBoard(code, board);
-});
-// unrank-fix-v1 (16 Dec 2026): which drills are ranked, from the whole catalog (the page's card list holds only the
-// newest 100, so the moderator menu offered "Add to Ranked" on older ranked drills and they could not be taken off).
-ipcMain.handle("aim:workshop:rankedCodes", async () => {
-  await approvedCommunityCards();
-  return [...communityItems.values()].filter((item) => item.ranked).map((item) => item.shareCode);
-});
-// boards-index-v1: the Leaderboards page: every Workshop drill (catalog) + per-drill players/leaders/your ranks.
-ipcMain.handle("aim:workshop:boards", async () => {
-  await approvedCommunityCards();
-  const drills = [...communityItems.values()].map((item) => ({
-    code: item.shareCode, name: item.name, author: item.authorNickname || item.authorName || "", mapId: item.mapId || null,
-    featured: !!item.featured, coach: !!item.coach, ranked: !!item.ranked, coverCode: Number.isSafeInteger(item.coverVersion) ? item.shareCode + "-" + item.coverVersion : null, duration: Number(item.facts?.duration) || null, bots: Number(item.facts?.bots) || null,
-  }));
-  let index = null;
-  try { index = await workshopRequest("/v1/boards", { authorized: !!savedWorkshopSession()?.token }); } catch {}
-  return { drills, boards: index?.boards || {}, mine: index?.mine || {}, days: index?.days || 14, online: !!index };
-});
-ipcMain.handle("aim:workshop:submitScore", async (_event, code, round, played) => {
-  if (!/^[a-f0-9]{16}$/i.test(String(code || "")) || !round || typeof round !== "object") throw new Error("Invalid round.");
-  code = String(code).toLowerCase();
-  // run-replay-v1: a watched run is someone else's round played back; it never goes on the board.
-  if (played?.engine === "native" && nativeRoundApi?.watching()) return { ok: false, notSent: true, watched: true, reason: "that was a replay" };
-  // score-gate-v1: a round of a changed drill never goes on the leaderboard (what was served, plus the picks now).
-  const changed = [...new Set([...(servedChanges.get(code) || []), ...drillChanges(code, null).filter((r) => r !== "enemy rank was changed")])];
-  if (changed.length) return { ok: false, notSent: true, reason: changed[0] };
-  // score-gate-v2: the downloaded copy that was played must still be the published drill.
-  if (servedCopies.has(code)) {
-    const published = communitySceneCache.get(code) || await workshopRead("/v1/scenes/" + code);
-    if (!published) return { ok: false, notSent: true, reason: "the drill could not be checked against the Workshop" };
-    communitySceneCache.set(code, published);
-    if (stableJson(published) !== stableJson(servedCopies.get(code))) return { ok: false, notSent: true, reason: "your downloaded copy of this drill was changed" };
-  }
-  // drill-locks-v1: the native engine always plays the locked agent; the web engine plays the saved one.
-  const lock = servedLocks.get(code);
-  if (lock && played?.engine !== "native" && played?.agent !== lock) return { ok: false, notSent: true, reason: "this drill is locked to " + lock[0].toUpperCase() + lock.slice(1) };
-  const pick = (value) => (typeof value === "number" && Number.isFinite(value) ? value : null);
-  const body = { score: pick(round.score), seconds: pick(round.seconds), accuracy: pick(round.accuracy),
-    killed: Number.isInteger(round.killed) ? round.killed : null, total: Number.isInteger(round.total) ? round.total : null };
-  // Same rule and rounding as the service: more points, or the same points in less time.
-  const known = scoreBoards.get(code), me = known?.board?.me;
-  const score = typeof body.score === "number" ? Math.round(body.score) : null;
-  const seconds = typeof body.seconds === "number" ? Math.round(body.seconds * 100) / 100 : null;
-  if (me && known.account && known.account === savedWorkshopSession()?.user?.id &&
-      score !== null && typeof me.score === "number" &&
-      !(score > me.score || (score === me.score && seconds !== null && seconds < me.seconds))) {
-    return { ...known.board, ok: true, best: false, kept: true }; // not a new best: nothing sent
-  }
-  const posted = await workshopRequest("/v1/workshop/" + code + "/scores", { method: "POST", authorized: true, body });
-  // run-replay-v1: in the top 10 of a ranked board with no watchable run yet: send this round's recording.
-  if (played?.engine === "native" && posted?.me && posted.me.rank <= 10 && !posted.me.run && communityItems.get(code)?.ranked !== false) {
-    try { if (await uploadRun(code, posted.me.score)) posted.me.run = true; } catch (error) { console.warn("[runs] upload failed:", error.message); }
-  }
-  return keepBoard(code, posted);
-});
-async function uploadRun(code, boardScore) {
-  const file = nativeRoundApi?.lastRun(code);
-  if (!file) return false;
-  const text = fs.readFileSync(file, "utf8");
-  const run = JSON.parse(text);
-  if (Math.round(Number(run?.result?.score)) !== boardScore) return false; // not the round that made the place
-  // run-upload-no-paths-v1 (17 Dec 2026): the engine's local folders (recordDir, the map's collision file path)
-  // name the player's Windows account and never leave this PC. Watching needs neither field.
-  delete run.recordDir;
-  if (typeof run.collision === "string") run.collision = path.basename(run.collision.replace(/\\/g, "/"));
-  const gz = require("zlib").gzipSync(Buffer.from(JSON.stringify(run), "utf8")).toString("base64");
-  const res = await workshopRequest("/v1/workshop/" + code + "/run", { method: "POST", authorized: true, body: { run: gz } });
-  return !!res?.kept;
-}
-// run-replay-v1: Watch #place on a ranked board. The run is saved where the engine can read it, and the next
-// native round of this drill plays it (native-round.js); the page then starts the drill as Play does.
-ipcMain.handle("aim:workshop:watchRun", async (_event, code, place, name) => {
-  if (!/^[a-f0-9]{16}$/i.test(String(code || "")) || !(Number.isInteger(place) && place >= 1 && place <= 10)) throw new Error("Invalid run.");
-  if (!nativeRoundApi) throw new Error("Watch needs the native 3D engine.");
-  code = String(code).toLowerCase();
-  const data = await workshopRequest("/v1/workshop/" + code + "/run?place=" + place, {});
-  const text = require("zlib").gunzipSync(Buffer.from(String(data?.gz || ""), "base64")).toString("utf8");
-  const run = JSON.parse(text);
-  fs.mkdirSync(nativeRoundApi.runDir, { recursive: true });
-  const file = path.join(nativeRoundApi.runDir, "watch-" + code + "-" + place + ".json");
-  fs.writeFileSync(file, text);
-  nativeRoundApi.watch({ code, file, agent: run.agent, place, name: String(name || "").slice(0, 60) });
-  return { ok: true, score: data.score, agent: run.agent };
-});
-// Moderator: set a drill's cover (base64 JPEG/PNG/WebP) or reset it (image null).
-ipcMain.handle("aim:workshop:cover", async (_event, code, image, type) => {
-  if (!/^[a-f0-9]{16}$/i.test(String(code || ""))) throw new Error("Invalid drill.");
-  if (image !== null && (typeof image !== "string" || image.length > 290000 || !["image/jpeg", "image/png", "image/webp"].includes(type))) {
-    throw new Error("Use a JPEG, PNG or WebP picture of at most 200 KB.");
-  }
-  try {
-    return await workshopRequest("/v1/mod/" + String(code).toLowerCase() + "/cover",
-      { method: "POST", authorized: true, body: image === null ? { image: null } : { image, type } });
-  } catch (error) {
-    if (/^not found\.?$/i.test(error.message || "")) throw new Error("The workshop server has not been updated for covers yet.");
-    throw error;
-  } finally {
-    communityCache = { at: 0, promise: null };
-  }
-});
-// creator-tools-v1: the drill's creator changes its picture (base64 or null to reset), renames or deletes it.
-// The service checks that the signed-in account uploaded the drill.
-ipcMain.handle("aim:workshop:own", async (_event, code, action, value) => {
-  if (!/^[a-f0-9]{16}$/i.test(String(code || "")) || !["cover", "rename", "describe", "delete"].includes(action)) throw new Error("Invalid request.");
-  let body = null;
-  if (action === "cover") {
-    if (value !== null && (typeof value?.image !== "string" || value.image.length > 290000 || value.type !== "image/jpeg")) {
-      throw new Error("Use a JPEG, PNG or WebP picture of at most 200 KB.");
-    }
-    body = value === null ? { image: null } : { image: value.image, type: value.type };
-  }
-  if (action === "rename") {
-    if (typeof value !== "string" || !value.trim() || value.length > 80) throw new Error("The drill name must be 1 to 80 characters.");
-    body = { title: value };
-  }
-  if (action === "describe") { // description-v1: empty clears it
-    if (typeof value !== "string" || value.length > 500) throw new Error("The description must be at most 500 characters.");
-    body = { description: value };
-  }
-  try {
-    return await workshopRequest("/v1/own/" + String(code).toLowerCase() + "/" + action, { method: "POST", authorized: true, body });
-  } catch (error) {
-    if (/^not found\.?$/i.test(error.message || "")) throw new Error("The workshop server has not been updated for creator tools yet. Deploy the new worker first.");
-    throw error;
-  } finally {
-    communityCache = { at: 0, promise: null }; // the catalog just changed
-  }
-});
-ipcMain.handle("aim:workshop:like", async (_event, code, on) => {
-  if (!/^[a-f0-9]{16}$/i.test(String(code || "")) || typeof on !== "boolean") throw new Error("Invalid like request.");
-  const result = await workshopRequest("/v1/workshop/" + String(code).toLowerCase() + "/like",
-    { method: "POST", authorized: true, body: { on } });
-  communityCache = { at: 0, promise: null }; // next catalog read shows the new count
-  return result;
-});
-ipcMain.handle("aim:workshop:publish", async (_event, code, form) => {
-  const entry = studio.all().find((item) => item.item.shareCode === code);
-  if (!entry) throw new Error("Save the drill in Studio before publishing.");
-  const scene = typeof entry.scene.doc === "string" ? JSON.parse(entry.scene.doc) : entry.scene.doc;
-  return workshopRequest("/v1/workshop", { method: "POST", authorized: true, body: {
-    // publish-form-v1: the name and description typed in the Publish dialog, else the drill's own
-    title: typeof form?.title === "string" && form.title.trim() ? form.title.trim().slice(0, 80) : entry.item.name,
-    description: typeof form?.description === "string" ? form.description.trim().slice(0, 500) : entry.item.description || "", scene,
-  } });
-});
-ipcMain.handle("aim:workshop:pending", () => workshopRequest("/v1/mod/pending", { authorized: true }));
-ipcMain.handle("aim:workshop:moderate", (_event, code, action) => {
-  if (!/^[a-f0-9]{16}$/i.test(code) || !["approve", "reject", "hide", "unhide", "pin", "unpin", "delete", "ban", "coach", "uncoach", "rank", "unrank"].includes(action)) {
-    throw new Error("Invalid moderation request.");
-  }
-  return workshopRequest(`/v1/mod/${code}/${action}`, { method: "POST", authorized: true })
-    .catch((error) => {
-      // A workshop service from before 12 Nov 2026 has no Pin or Delete yet.
-      if (["pin", "unpin", "delete"].includes(action) && /^not found.?$/i.test(error.message || "")) {
-        throw new Error("The workshop server has not been updated for Pin and Delete yet.");
-      }
-      if ((action === "coach" || action === "uncoach") && /^not found.?$/i.test(error.message || "")) {
-        throw new Error("The workshop server has not been updated for coaches yet. Deploy the new worker first.");
-      }
-      if ((action === "rank" || action === "unrank") && /^not found.?$/i.test(error.message || "")) {
-        throw new Error("The workshop server has not been updated for Leaderboards yet. Deploy the new worker first.");
-      }
-      if (action === "ban" && /^not found.?$/i.test(error.message || "")) {
-        throw new Error("The workshop server has not been updated for Ban yet. Deploy the new worker first.");
-      }
-      throw error;
-    })
-    .then((result) => {
-      if (reviewPreview && reviewPreview.item.shareCode === code.toLowerCase()) reviewPreview = null;
-      return result;
-    })
-    .finally(() => { communityCache = { at: 0, promise: null }; }); // the catalog just changed
-});
-ipcMain.handle("aim:workshop:published", () => workshopRequest("/v1/mod/published", { authorized: true }));
-// auto-approve-v1: the moderator's auto-approve switch (kept by the workshop service, checked there).
-const oldServiceForAuto = (error) => {
-  if (/^not found.?$/i.test(error.message || "")) throw new Error("The workshop server has not been updated for Auto-approve yet.");
-  throw error;
-};
-ipcMain.handle("aim:workshop:settings", () => workshopRequest("/v1/mod/settings", { authorized: true }).catch(oldServiceForAuto));
-ipcMain.handle("aim:workshop:setSettings", (_event, value) => workshopRequest("/v1/mod/settings", { method: "POST", authorized: true,
-  body: { autoApprove: value?.autoApprove === true, approveWaiting: value?.approveWaiting === true } })
-  .catch(oldServiceForAuto)
-  .finally(() => { communityCache = { at: 0, promise: null }; }));
-// unban-v1: banned accounts (moderator only, checked by the service) and unbanning one by its Discord ID.
-const oldServiceForBan = (error) => {
-  if (/^not found.?$/i.test(error.message || "")) throw new Error("The workshop server has not been updated for Unban yet. Deploy the new worker first.");
-  throw error;
-};
-ipcMain.handle("aim:workshop:banned", () => workshopRequest("/v1/mod/banned", { authorized: true }).catch(oldServiceForBan));
-ipcMain.handle("aim:workshop:unban", (_event, accountId) => {
-  if (!/^\d{16,22}$/.test(String(accountId || ""))) throw new Error("Invalid account.");
-  return workshopRequest(`/v1/mod/account/${accountId}/unban`, { method: "POST", authorized: true })
-    .catch(oldServiceForBan)
-    .finally(() => { communityCache = { at: 0, promise: null }; });
-});
-// Fetch an upload in any review state (moderator only, checked by the service) and list it
-// in VALORANT Training so it can be played before a decision.
-ipcMain.handle("aim:workshop:preview", async (_event, code) => {
-  if (!/^[a-f0-9]{16}$/i.test(code)) throw new Error("Invalid upload.");
-  const result = await workshopRequest(`/v1/mod/${code}/scene`, { authorized: true });
-  const item = result.data && result.data.item, scene = result.data && result.data.scene;
-  if (!item || !scene || item.shareCode !== code.toLowerCase() || typeof scene.doc !== "string") {
-    throw new Error("The workshop service did not return this upload.");
-  }
-  reviewPreview = { item: { ...item, name: ("REVIEW: " + item.name).slice(0, 80), sort: 90 }, scene };
-  return { code: item.shareCode };
 });
 
 app.whenReady().then(async () => {
@@ -1903,15 +1271,13 @@ app.whenReady().then(async () => {
   // game-files-v1: the setup leaves out the big files (maps, skins, native packs); fetch any that are missing.
   let gameFilesWindow = { close() {} };
   if (app.isPackaged) {
-    const testServer = /^http:\/\/127\.0\.0\.1:\d{2,5}$/.test(process.env.OPENVAIM_UPDATE_TEST_SERVER || "") ? process.env.OPENVAIM_UPDATE_TEST_SERVER : null;
-    gameFilesWindow = await require("./game-files").ensure({ app, BrowserWindow, ipcMain,
-      fetchImpl: testServer ? (url, init) => globalThis.fetch(String(url).replace("https://github.com", testServer), init) : globalThis.fetch });
+    gameFilesWindow = await require("./game-files").ensure({ app, BrowserWindow, ipcMain });
   }
   try {
     await startServer();
   } catch (err) {
     const msg = err && err.code === "EADDRINUSE"
-      ? `Port ${PORT} is already in use by another program.\n\nClose it (for example a running aim_offline.py) and start AimTrainer again, or start it on another port with --port=<number> (for example --port=8001). Settings and training history are saved per port, and Discord sign-in for the Community Workshop only works on the usual port.`
+      ? `Port ${PORT} is already in use by another program.\n\nClose it (for example a running aim_offline.py) and start AimTrainer again, or start it on another port with --port=<number> (for example --port=8001). Settings and training history are saved per port.`
       : `Could not start the local game server on port ${PORT}:\n${err && err.message}`;
     dialog.showErrorBox("openVaim", msg);
     app.quit();
@@ -1919,8 +1285,7 @@ app.whenReady().then(async () => {
   }
   mainWindow = createWindow(ORIGIN + START_PATH);
   gameFilesWindow.close();
-  // In-app updater (from 1.3.0): checks GitHub releases in the installed app only.
-  require("./release-updates").register(() => mainWindow);
+  // no updater in this build
   // native-round-v1 (bridge step 4): Video > 3D engine Native plays rounds in aimval-engine.exe (native-round.js).
   nativeRoundApi = require("./native-round").register({
     app, ipcMain, getWindow: () => mainWindow, appId: "local.aimtrainer.offline",

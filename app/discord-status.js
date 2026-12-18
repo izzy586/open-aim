@@ -5,13 +5,7 @@
 const net = require("net");
 
 const CLIENT_ID = "1579873327684653249";
-const ACTIVITY = {
-  details: "Aim training",
-  buttons: [
-    { label: "Join OpenVaim", url: "https://discord.gg/epuUNRYgTF" },
-    { label: "Download OpenVaim", url: "https://github.com/unkwsr/open-aim/releases" },
-  ],
-};
+const ACTIVITY = { details: "Aim training" };
 const RETRY_MS = 30000;
 
 let enabled = false;

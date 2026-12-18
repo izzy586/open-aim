@@ -32,20 +32,6 @@ try {
 
 const dialogLocale = () => document.documentElement.lang === "ru" ? "ru" : "en";
 contextBridge.exposeInMainWorld("__aimDesktop", {
-  // From release 1.3.0: in-app updater (release-updates.js) and VALORANT settings import (valorant-import-ipc.js).
-  updates: {
-    state: () => ipcRenderer.invoke("aim:updates:state"),
-    check: () => ipcRenderer.invoke("aim:updates:check"),
-    directory: () => ipcRenderer.invoke("aim:updates:directory", dialogLocale()),
-    install: () => ipcRenderer.invoke("aim:updates:install"),
-    cancel: () => ipcRenderer.invoke("aim:updates:cancel"),
-    releases: () => ipcRenderer.invoke("aim:updates:releases"),
-    onState: callback => {
-      const listener = (_event, state) => callback(state);
-      ipcRenderer.on("aim:updates:state", listener);
-      return () => ipcRenderer.removeListener("aim:updates:state", listener);
-    },
-  },
   valorant: {
     choose: () => ipcRenderer.invoke("aim:valorant:choose", dialogLocale()),
     setVsync: on => ipcRenderer.invoke("aim:valorant:vsync", on),
@@ -106,42 +92,6 @@ contextBridge.exposeInMainWorld("__aimDesktop", {
   hitSound: {
     pick: () => ipcRenderer.invoke("aim:hitsound:pick", dialogLocale()),
     read: () => ipcRenderer.invoke("aim:hitsound:read"),
-  },
-  workshop: {
-    login: () => ipcRenderer.invoke("aim:workshop:login"),
-    status: () => ipcRenderer.invoke("aim:workshop:status"),
-    logout: () => ipcRenderer.invoke("aim:workshop:logout"),
-    avatar: () => ipcRenderer.invoke("aim:workshop:avatar"),
-    like: (code, on) => ipcRenderer.invoke("aim:workshop:like", code, on),
-    likeState: (code) => ipcRenderer.invoke("aim:workshop:likeState", code),
-    boards: () => ipcRenderer.invoke("aim:workshop:boards"),
-    rankedCodes: () => ipcRenderer.invoke("aim:workshop:rankedCodes"), // unrank-fix-v1
-    scores: (code, options) => ipcRenderer.invoke("aim:workshop:scores", code, options),
-    refresh: () => ipcRenderer.invoke("aim:workshop:refresh"),
-    setPerk: (perk) => ipcRenderer.invoke("aim:workshop:setPerk", perk),
-    setTitle: (title) => ipcRenderer.invoke("aim:workshop:setTitle", title),
-    submitScore: (code, round, played) => ipcRenderer.invoke("aim:workshop:submitScore", code, round, played),
-    watchRun: (code, place, name) => ipcRenderer.invoke("aim:workshop:watchRun", code, place, name), // run-replay-v1
-    setCover: (code, image, type) => ipcRenderer.invoke("aim:workshop:cover", code, image, type),
-    publish: (code, form) => ipcRenderer.invoke("aim:workshop:publish", code, form ?? null),
-    own: (code, action, value) => ipcRenderer.invoke("aim:workshop:own", code, action, value ?? null),
-    pending: () => ipcRenderer.invoke("aim:workshop:pending"),
-    moderate: (code, action) => ipcRenderer.invoke("aim:workshop:moderate", code, action),
-    published: () => ipcRenderer.invoke("aim:workshop:published"),
-    settings: () => ipcRenderer.invoke("aim:workshop:settings"),
-    setSettings: (value) => ipcRenderer.invoke("aim:workshop:setSettings", value),
-    banned: () => ipcRenderer.invoke("aim:workshop:banned"),
-    unban: (accountId) => ipcRenderer.invoke("aim:workshop:unban", accountId),
-    preview: (code) => ipcRenderer.invoke("aim:workshop:preview", code),
-    download: (code, on) => ipcRenderer.invoke("aim:workshop:download", code, on), // workshop-download-v1
-    sharePlaylist: (pl) => ipcRenderer.invoke("aim:playlist:share", pl), // playlist-share-v1
-    getPlaylist: (code) => ipcRenderer.invoke("aim:playlist:get", code),
-    downloads: () => ipcRenderer.invoke("aim:workshop:downloads"),
-    onAuth: (callback) => {
-      const listener = (_event, result) => callback(result);
-      ipcRenderer.on("aim:workshop:auth", listener);
-      return () => ipcRenderer.removeListener("aim:workshop:auth", listener);
-    },
   },
   // Desktop frame settings (window.aimDesktop below); see main.js.
   setVsync: (on) => ipcRenderer.send("aim:shell:vsync", on === true),
